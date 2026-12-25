@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>خمّنها — لعبة الإجابات العشر</title>
+<style>
+  :root {
+    --bg: #080b14;
+    --panel: rgba(20, 26, 42, 0.84);
+    --panel-solid: #141a2a;
+    --panel2: rgba(30, 39, 61, 0.88);
+    --line: rgba(139, 92, 246, 0.25);
+    --line-subtle: rgba(255, 255, 255, 0.08);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #8b5cf6;
+    --primary-2: #6366f1;
+    --accent: #ec4899;
+    --gold: #fbbf24;
+    --green: #10b981;
+    --danger: #ef4444;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Tahoma, Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  .animated-bg {
+    position: fixed; inset: 0; z-index: -1; overflow: hidden;
+    background: radial-gradient(circle at 50% 0%, #171e38 0%, #080b14 70%);
+  }
+
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.42;
+    animation: floatOrb 18s ease-in-out infinite alternate; pointer-events: none;
+  }
+  .orb-1 { width: 440px; height: 440px; background: radial-gradient(circle, #7c3aed, transparent 70%); top: -100px; right: -80px; }
+  .orb-2 { width: 380px; height: 380px; background: radial-gradient(circle, #2563eb, transparent 70%); bottom: -90px; left: -60px; animation-delay: -6s; }
+  .orb-3 { width: 300px; height: 300px; background: radial-gradient(circle, #db2777, transparent 70%); top: 40%; left: 45%; opacity: 0.22; animation-duration: 24s; }
+
+  @keyframes floatOrb {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-35px, 25px) scale(1.08); }
+    100% { transform: translate(25px, -30px) scale(0.95); }
+  }
+
+  #bgCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; border: 0; color: inherit; transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1); }
+  button:active { transform: scale(0.97); }
+  .wrap { max-width: 1200px; margin: auto; padding: 20px; position: relative; z-index: 1; }
+
+  header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px;
+    padding: 12px 18px; background: rgba(17, 22, 37, 0.72); backdrop-filter: blur(14px);
+    border: 1px solid var(--line-subtle); border-radius: 20px; flex-wrap: wrap; gap: 10px;
+  }
+
+  .brand-logo { display: flex; align-items: center; gap: 14px; cursor: pointer; user-select: none; }
+  .logo-badge {
+    width: 48px; height: 48px; border-radius: 15px;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(236, 72, 153, 0.2));
+    border: 1px solid rgba(167, 139, 250, 0.45); display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 24px rgba(139, 92, 246, 0.35);
+  }
+  .logo-svg { width: 32px; height: 32px; animation: gentleFloat 3.5s ease-in-out infinite; }
+  @keyframes gentleFloat { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-2px) rotate(4deg); } }
+  .brand-text { display: flex; flex-direction: column; }
+  .brand-name { font-size: 28px; font-weight: 900; line-height: 1.1; background: linear-gradient(135deg, #ffffff 10%, #c4b5fd 55%, #f472b6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .brand-tagline { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  .hero-card {
+    max-width: 820px; margin: 24px auto; background: var(--panel); backdrop-filter: blur(18px);
+    border: 1px solid var(--line); border-radius: 28px; padding: 42px 32px; text-align: center;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45); position: relative; overflow: hidden;
+  }
+  .hero-card::before { content: ""; position: absolute; top: 0; left: 15%; right: 15%; height: 2px; background: linear-gradient(90deg, transparent, #a855f7, #ec4899, transparent); }
+  .hero-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(167, 139, 250, 0.35); color: #ddd6fe; padding: 7px 16px; border-radius: 99px; font-size: 13px; font-weight: 700; margin-bottom: 18px; }
+  .hero-card h1 { font-size: clamp(32px, 5vw, 48px); margin: 0 0 14px; font-weight: 900; }
+  .hero-card p { color: var(--muted); font-size: 17px; line-height: 1.75; max-width: 600px; margin: 0 auto 28px; }
+  .features-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 30px; text-align: center; }
+  .feat-item { background: rgba(15, 20, 34, 0.7); border: 1px solid var(--line-subtle); border-radius: 16px; padding: 14px 10px; }
+  .feat-item strong { display: block; font-size: 18px; color: var(--gold); margin-bottom: 4px; }
+  .feat-item span { font-size: 13px; color: var(--muted); }
+
+  .primary { background: linear-gradient(135deg, var(--primary), var(--accent)); padding: 14px 26px; border-radius: 14px; font-weight: 800; font-size: 16px; box-shadow: 0 10px 25px rgba(139, 92, 246, 0.35); }
+  .primary:hover { filter: brightness(1.1); transform: translateY(-2px); }
+  .secondary { background: var(--panel2); border: 1px solid var(--line-subtle); padding: 12px 18px; border-radius: 14px; font-weight: 700; font-size: 14px; }
+  .secondary:hover { border-color: rgba(167, 139, 250, 0.45); background: rgba(42, 53, 82, 0.9); }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+
+  .hero-actions-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .hero-actions-grid .btn-right { justify-self: end; }
+  .hero-actions-grid .btn-center { justify-self: center; }
+  .hero-actions-grid .btn-left { justify-self: start; }
+
+  .screen { display: none; animation: fadeIn 0.28s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 6px 0 18px; flex-wrap: wrap; }
+  h2.section { margin: 0; font-size: 24px; display: flex; align-items: center; gap: 10px; }
+  .panel { background: var(--panel); backdrop-filter: blur(16px); border: 1px solid var(--line-subtle); border-radius: 20px; padding: 22px; margin: 16px 0; }
+  label { display: block; color: var(--muted); font-size: 14px; margin: 0 0 8px; font-weight: 600; }
+  input, select, textarea { width: 100%; background: rgba(10, 14, 24, 0.85); color: var(--text); border: 1px solid var(--line-subtle); border-radius: 12px; padding: 12px 14px; outline: none; }
+  input:focus, select:focus { border-color: var(--primary); }
+  .row { display: flex; gap: 12px; align-items: flex-end; }
+  .row > * { flex: 1; }
+  .team-list { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .team-chip { background: var(--panel2); border: 1px solid var(--line); padding: 10px 14px; border-radius: 12px; display: flex; gap: 10px; align-items: center; font-weight: 700; }
+  .team-remove { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-radius: 8px; padding: 3px 8px; font-size: 12px; }
+
+  .game-layout { display: grid; grid-template-columns: 330px 1fr; gap: 20px; align-items: start; }
+  .teams-sidebar { background: var(--panel); backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 22px; padding: 18px; position: sticky; top: 20px; }
+  .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line-subtle); }
+  .sidebar-header h3 { margin: 0; font-size: 17px; }
+  .sidebar-hint { font-size: 12px; color: var(--muted); margin: 0 0 14px; line-height: 1.5; }
+  .sidebar-teams-list { display: flex; flex-direction: column; gap: 10px; max-height: 68vh; overflow-y: auto; padding-left: 4px; }
+  .team-side-card {
+    background: var(--panel2); border: 2px solid var(--line-subtle); border-radius: 16px;
+    padding: 13px 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px; position: relative; overflow: hidden;
+  }
+  .team-side-card.active {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(236, 72, 153, 0.16));
+    border-color: #a855f7; box-shadow: 0 0 24px rgba(139, 92, 246, 0.28);
+  }
+  .team-side-card.active::before { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 5px; background: linear-gradient(180deg, #a855f7, #ec4899); }
+  .team-card-info { display: flex; flex-direction: column; gap: 4px; }
+  .team-card-name { font-size: 17px; font-weight: 800; }
+  .team-status { font-size: 11px; color: var(--muted); }
+  .team-side-card.active .team-status { color: #e9d5ff; font-weight: 700; }
+  .team-card-score { display: flex; flex-direction: column; align-items: center; background: rgba(9, 13, 24, 0.75); padding: 6px 14px; border-radius: 12px; min-width: 66px; border: 1px solid var(--line-subtle); }
+  .team-card-score strong { font-size: 24px; line-height: 1.1; color: var(--gold); }
+  .team-card-score span { font-size: 10px; color: var(--muted); }
+
+  .question-board { background: var(--panel); backdrop-filter: blur(18px); border: 1px solid var(--line-subtle); border-radius: 22px; padding: 24px; }
+  .turn-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: rgba(139, 92, 246, 0.14); border: 1px solid rgba(167, 139, 250, 0.35); padding: 12px 16px; border-radius: 14px; margin-bottom: 18px; font-size: 14px; }
+  .turn-bar strong { color: #f5d0fe; font-size: 16px; }
+  .question-text { font-size: 26px; font-weight: 900; line-height: 1.5; margin: 12px 0 22px; }
+  .answers-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .answer-card {
+    background: rgba(30, 39, 61, 0.85); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 15px;
+    padding: 15px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .answer-card.display-only { cursor: default; }
+  .answer-card.revealed { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.6); }
+  .answer-main { display: flex; flex-direction: column; gap: 4px; text-align: right; }
+  .ans-title { font-size: 17px; font-weight: 800; }
+  .ans-owner { font-size: 11px; color: #6ee7b7; font-weight: 700; }
+  .ans-points {
+    background: rgba(251, 191, 36, 0.16); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.35);
+    padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 13px; white-space: nowrap;
+  }
+
+  .display-banner {
+    background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #a7f3d0; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
+    margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+
+  .judge-header-card {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(236, 72, 153, 0.16));
+    border: 1px solid rgba(167, 139, 250, 0.45); border-radius: 18px; padding: 16px; margin-bottom: 16px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .judge-teams-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .judge-team-btn {
+    background: var(--panel2); border: 2px solid var(--line-subtle); border-radius: 14px; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px; text-align: center; position: relative;
+  }
+  .judge-team-btn.active { border-color: #a855f7; background: rgba(139, 92, 246, 0.28); box-shadow: 0 0 18px rgba(139, 92, 246, 0.35); }
+  .judge-del-team {
+    position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; border-radius: 6px;
+    background: rgba(239, 68, 68, 0.22); color: #fca5a5; font-size: 12px; line-height: 1;
+  }
+  .judge-score-row { display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .adj-btn { width: 34px; height: 34px; border-radius: 10px; background: rgba(15, 23, 42, 0.85); border: 1px solid var(--line-subtle); color: #fff; font-weight: 900; font-size: 18px; }
+  .adj-btn:hover { background: var(--primary); }
+
+  .judge-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(10, 14, 24, 0.92);
+    border: 1px solid rgba(139, 92, 246, 0.45);
+    border-radius: 12px;
+    padding: 6px 12px;
+    margin-bottom: 12px;
+  }
+  .judge-search-wrap:focus-within {
+    border-color: #a855f7;
+    box-shadow: 0 0 18px rgba(139, 92, 246, 0.28);
+  }
+  .judge-search-input {
+    border: 0 !important;
+    background: transparent !important;
+    padding: 8px 4px !important;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    flex: 1;
+  }
+  .judge-search-btn {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 9px;
+    font-weight: 800;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .judge-search-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .judge-search-status {
+    font-size: 12px;
+    color: var(--muted);
+    margin: -4px 0 12px;
+    min-height: 18px;
+    line-height: 1.6;
+  }
+
+  .review-toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .judge-answer-btn {
+    width: 100%; background: var(--panel2); border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 14px;
+    padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: right;
+  }
+  .judge-answer-btn.revealed { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.65); }
+  .judge-status-tag { font-size: 11px; padding: 4px 10px; border-radius: 99px; font-weight: 800; white-space: nowrap; }
+  .tag-hidden { background: rgba(251, 191, 36, 0.18); color: var(--gold); }
+  .tag-shown { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+
+  .play-team-select-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+  .play-team-choice {
+    background: var(--panel2); border: 2px solid var(--line-subtle); border-radius: 14px;
+    padding: 12px 14px; font-weight: 800; font-size: 15px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .play-team-choice.active {
+    border-color: #a855f7; background: rgba(139, 92, 246, 0.3); color: #fff;
+    box-shadow: 0 0 18px rgba(139, 92, 246, 0.35);
+  }
+  .play-team-pts {
+    background: rgba(9, 13, 24, 0.75); color: var(--gold); border: 1px solid var(--line-subtle);
+    padding: 4px 10px; border-radius: 10px; font-size: 13px; font-weight: 900;
+  }
+
+  .pill { background: rgba(30, 41, 59, 0.9); border: 1px solid var(--line-subtle); padding: 6px 13px; border-radius: 99px; color: #cbd5e1; font-size: 13px; font-weight: 700; }
+  .pill-gold { border-color: rgba(251, 191, 36, 0.35); color: var(--gold); background: rgba(251, 191, 36, 0.12); }
+  .pill-green { border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; background: rgba(16, 185, 129, 0.16); }
+
+  .toast-container { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast { background: rgba(18, 24, 39, 0.95); backdrop-filter: blur(12px); color: #fff; border: 1px solid var(--primary); padding: 12px 22px; border-radius: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); font-size: 14px; font-weight: 700; }
+
+  .qr-modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(8, 11, 20, 0.82); z-index: 9000; align-items: center; justify-content: center; padding: 16px; }
+  .qr-modal-backdrop.open { display: flex; }
+  .qr-modal-box { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 22px; padding: 24px; max-width: 440px; width: 100%; text-align: center; max-height: 90vh; overflow-y: auto; }
+  .qr-canvas-wrap { background: #ffffff; padding: 14px; border-radius: 16px; display: inline-block; margin: 14px 0; }
+  .qr-link-text { font-size: 11px; color: var(--muted); word-break: break-all; margin: 8px 0 14px; background: rgba(0,0,0,0.35); padding: 8px; border-radius: 10px; }
+
+  footer { text-align: center; color: #64748b; font-size: 13px; margin: 42px 0 14px; }
+  @media (max-width: 900px) { .game-layout { grid-template-columns: 1fr; } .teams-sidebar { position: static; } .sidebar-teams-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } }
+  @media (max-width: 720px) {
+    .hero-actions-grid { grid-template-columns: 1fr; }
+    .hero-actions-grid .btn-right, .hero-actions-grid .btn-center, .hero-actions-grid .btn-left { justify-self: stretch; }
+  }
+  @media (max-width: 650px) { .wrap { padding: 14px; } .hero-card { padding: 28px 18px; } .features-strip { grid-template-columns: 1fr; } .row { flex-direction: column; align-items: stretch; } .answers-grid { grid-template-columns: 1fr; } }
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div class="animated-bg">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <canvas id="bgCanvas"></canvas>
+</div>
+
+<div class="wrap">
+  <header id="mainHeader">
+    <div class="brand-logo" onclick="if(!isJudgeMode) show('home')">
+      <div class="logo-badge">
+        <svg class="logo-svg" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="khamenhaGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#C084FC"/>
+              <stop offset="50%" stop-color="#818CF8"/>
+              <stop offset="100%" stop-color="#F472B6"/>
+            </linearGradient>
+            <linearGradient id="sparkleGrad" x1="26" y1="3" x2="37" y2="14" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FDE047"/>
+              <stop offset="100%" stop-color="#F59E0B"/>
+            </linearGradient>
+          </defs>
+          <path d="M20 5C11.7157 5 5 11.268 5 19C5 22.87 6.68 26.37 9.4 28.9L8.2 34.2C8.05 34.85 8.68 35.4 9.3 35.15L14.85 32.95C16.48 33.42 18.21 33.67 20 33.67C28.2843 33.67 35 27.4 35 19.67" stroke="url(#khamenhaGrad)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M16.5 15.8C16.5 13.8 18.1 12.3 20.1 12.3C22.1 12.3 23.6 13.7 23.6 15.5C23.6 17.1 22.5 17.9 21.1 18.7C20.2 19.2 19.8 19.9 19.8 21.1" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="19.8" cy="25.2" r="1.7" fill="#F472B6"/>
+          <path d="M31.5 3C31.9 6.6 34.4 9.1 38 9.5C34.4 9.9 31.9 12.4 31.5 16C31.1 12.4 28.6 9.9 25 9.5C28.6 9.1 31.1 6.6 31.5 3Z" fill="url(#sparkleGrad)"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">خمّنها</span>
+        <span class="brand-tagline" id="brandTagline">شاشة عرض المتسابقين • أسئلة حية يكتبها الحكم</span>
+      </div>
+    </div>
+
+    <div class="header-actions" id="hostHeaderActions">
+      <button class="secondary" onclick="openQrModal()">📱 QR شاشة الحكم</button>
+      <button class="secondary" id="soundToggleBtn" onclick="toggleSound()">🔊 الصوت</button>
+    </div>
+  </header>
+
+  <section id="home" class="screen active">
+    <div class="hero-card">
+      <div class="hero-pill">✦ اللابتوب شاشة للمتسابقين • والهاتف شاشة تحكم للحكم</div>
+      <h1>نظام الإجابات العشر المباشر</h1>
+      <p>اعرض هذه الشاشة للمتسابقين على اللابتوب، وامسح رمز الـ QR بهاتفك ليصبح شاشة الحكم التي تكتب فيها أي سؤال وتجلب له 10 إجابات مرتبة ودقيقة فوراً.</p>
+
+      <div class="features-strip">
+        <div class="feat-item">
+          <strong>فرق لا نهائية</strong>
+          <span>أضف أي عدد من الفرق بدون قيود</span>
+        </div>
+        <div class="feat-item">
+          <strong>أسئلة بلا حدود</strong>
+          <span>الحكم فقط يكتب أي سؤال يخطر بباله</span>
+        </div>
+        <div class="feat-item">
+          <strong>10 إجابات مرتبة</strong>
+          <span>مرتبة من 1 إلى 10 حسب السؤال بدقة</span>
+        </div>
+      </div>
+
+      <div class="hero-actions-grid">
+        <button class="secondary btn-right" onclick="quickStart()">⚡ بداية سريعة</button>
+        <button class="primary btn-center" onclick="show('tenSetup')">🎯 إعداد الفرق وبدء العرض</button>
+        <button class="secondary btn-left" onclick="openQrModal()">📱 ربط هاتف الحكم (QR)</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tenSetup" class="screen">
+    <div class="topline">
+      <h2 class="section">🎯 إعداد لعبة خمّنها</h2>
+      <button class="secondary" onclick="show('home')">← الرئيسية</button>
+    </div>
+
+    <div class="panel">
+      <h3>👥 الفرق المتنافسة (عدد لا نهائي)</h3>
+      <div class="row">
+        <div>
+          <label for="teamName">اسم الفريق</label>
+          <input id="teamName" placeholder="مثلاً: الصقور، العباقرة، النجوم..." onkeydown="if(event.key==='Enter') addTeam()">
+        </div>
+        <button class="primary" onclick="addTeam()">+ إضافة فريق</button>
+      </div>
+      <div id="teams" class="team-list"></div>
+    </div>
+
+    <button class="primary" style="width:100%; margin-top:8px; padding:16px;" onclick="startTen()">🚀 بدء شاشة العرض للمتسابقين</button>
+  </section>
+
+  <section id="tenGame" class="screen">
+    <div class="topline">
+      <h2 class="section">📺 شاشة عرض المتسابقين</h2>
+      <div style="display:flex; gap:8px;">
+        <button class="secondary" onclick="openQrModal()">📱 QR شاشة الحكم</button>
+        <button class="secondary" onclick="show('home')">إنهاء العرض</button>
+      </div>
+    </div>
+
+    <div class="display-banner">
+      <span>🔒 وضع العرض فقط: يتم التحكم في الفرق وكتابة الأسئلة وكشف الإجابات من هاتف الحكم.</span>
+      <span id="hostConnectionBadge" class="pill">حالة الحكم: بانتظار الاتصال...</span>
+    </div>
+
+    <div class="game-layout">
+      <aside class="teams-sidebar">
+        <div class="sidebar-header">
+          <h3>👥 قائمة الفرق</h3>
+          <span class="pill" id="teamsCountBadge">0 فرق</span>
+        </div>
+        <p class="sidebar-hint">يتغير الفريق النشط والرصيد تلقائياً عند تحكم الحكم من الهاتف.</p>
+        <div id="sidebarTeams" class="sidebar-teams-list"></div>
+      </aside>
+
+      <div class="question-board">
+        <div class="turn-bar">
+          <div>
+            <span>الفريق النشط حالياً: </span>
+            <strong id="currentTurnLabel">—</strong>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span class="pill" id="revealedCountBadge">0 / 10 مكشوفة</span>
+          </div>
+        </div>
+
+        <div class="topline" style="margin-bottom:8px;">
+          <span class="pill" id="qCount">بانتظار السؤال</span>
+        </div>
+
+        <div class="question-text" id="question">بانتظار كتابة السؤال من هاتف الحكم...</div>
+        <div class="answers-grid" id="answers"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="judgeScreen" class="screen">
+    <div class="judge-header-card">
+      <div>
+        <h2 style="margin:0; font-size:20px;">⚖️ إعداد شاشة الحكم</h2>
+        <span style="font-size:12px; color:#e9d5ff;">أضف الفرق ثم اضغط الزر لبدء العرض وكتابة الأسئلة مباشرة.</span>
+      </div>
+      <span id="judgeConnBadge" class="pill">جارٍ الاتصال باللابتوب...</span>
+    </div>
+
+    <div class="panel" style="margin-top:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <strong style="font-size:15px;">إدارة الفرق (عدد لا نهائي):</strong>
+        <button class="secondary" style="padding:7px 12px; font-size:12px;" onclick="sendCmd('REQUEST_SYNC')">🔄 تحديث البيانات</button>
+      </div>
+
+      <div class="row" style="margin-bottom:14px;">
+        <div style="flex:2;">
+          <input id="judgeNewTeamInput" placeholder="اكتب اسم فريق جديد..." onkeydown="if(event.key==='Enter') judgeAddTeam()">
+        </div>
+        <button class="primary" style="padding:12px 16px; font-size:14px;" onclick="judgeAddTeam()">+ إضافة فريق</button>
+      </div>
+
+      <div id="judgeTeamsGrid" class="judge-teams-grid"></div>
+
+      <div class="actions" style="margin-top:18px; justify-content:stretch;">
+        <button class="primary" style="flex:1; padding:14px;" onclick="sendCmd('START_OR_SHOW_DISPLAY')">🚀 بدء العرض والبحث عن الأسئلة</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="judgePlayScreen" class="screen">
+    <div class="judge-header-card">
+      <div>
+        <h2 style="margin:0; font-size:20px;">🎮 شاشة التحكم باللعب</h2>
+        <span style="font-size:12px; color:#e9d5ff;">اكتب أي سؤال لجلب 10 إجابات مرتبة بدقة حسب السؤال.</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button class="secondary" style="padding:6px 12px; font-size:12px;" onclick="openApiKeyModal()">🔑 مفتاح الربط</button>
+        <span id="judgePlayConnBadge" class="pill pill-green">✓ متصل باللابتوب</span>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:0;">
+      <strong style="display:block; margin-bottom:10px; font-size:15px;">اختر الفريق الذي جاوب:</strong>
+      <div id="judgePlayTeams" class="play-team-select-grid"></div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <span class="pill" id="judgePlayMeta">سؤال جديد</span>
+      </div>
+
+      <div class="judge-search-wrap">
+        <span style="font-size:17px; opacity:0.85;">🔍</span>
+        <input
+          id="judgeSearchInput"
+          class="judge-search-input"
+          placeholder="اكتب السؤال هنا... مثلاً: أكثر 10 شركات سيارات مبيعاً"
+          onkeydown="if(event.key==='Enter') searchQuestionOnline()"
+        >
+        <button class="judge-search-btn" onclick="searchQuestionOnline()">بحث</button>
+      </div>
+      <div id="judgeSearchStatus" class="judge-search-status"></div>
+
+      <div class="review-toolbar">
+        <strong style="font-size:14px; color:var(--muted);">الإجابات المرتبة (1 ← 10) — اضغط للإظهار أو الإخفاء:</strong>
+        <button class="secondary" style="padding:6px 12px; font-size:12px;" onclick="openReviewModal()">✏️ مراجعة / تبسيط الإجابات</button>
+      </div>
+
+      <div id="judgePlayAnswersList" class="answers-grid"></div>
+    </div>
+  </section>
+
+  <footer>لعبة خمّنها • نظام الإجابات العشر المباشر</footer>
+</div>
+
+<div id="qrModal" class="qr-modal-backdrop" onclick="if(event.target===this) closeQrModal()">
+  <div class="qr-modal-box">
+    <h3 style="margin:0 0 6px;">📱 ربط هاتف الحكم باللابتوب</h3>
+    <p style="margin:0; font-size:13px; color:var(--muted);">
+      امسح الرمز بهاتفك ليصبح <strong>شاشة الحكم</strong>، بينما يبقى اللابتوب <strong>شاشة للمتسابقين فقط</strong>.
+    </p>
+    <div class="qr-canvas-wrap">
+      <div id="qrCodeBox"></div>
+    </div>
+    <div id="qrSyncStatus" class="pill" style="display:inline-block;">حالة الاتصال: بانتظار مسح الرمز...</div>
+    <div id="qrUrlText" class="qr-link-text"></div>
+    <div class="actions" style="gap:8px;">
+      <button class="primary" style="padding:10px 16px; font-size:13px;" onclick="copyJudgeUrl()">📋 نسخ الرابط للاختبار</button>
+      <button class="secondary" style="padding:10px 16px; font-size:13px;" onclick="closeQrModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div id="reviewModal" class="qr-modal-backdrop" onclick="if(event.target===this) closeReviewModal()">
+  <div class="qr-modal-box" style="text-align:right; max-width:520px;">
+    <h3 style="margin:0 0 6px; text-align:center;">✏️ مراجعة وتبسيط الإجابات المرتبة</h3>
+    <p style="margin:0 0 12px; font-size:12px; color:var(--muted); text-align:center;">
+      عدّل أو بسّط أي إجابة مع الحفاظ على الترتيب من 1 إلى 10 ثم اضغط «حفظ وتحديث العرض».
+    </p>
+    <div id="reviewInputsList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;"></div>
+    <div class="actions" style="gap:8px;">
+      <button class="primary" style="padding:10px 18px; font-size:14px; flex:1;" onclick="saveReviewedAnswers()">✓ حفظ وتحديث العرض</button>
+      <button class="secondary" style="padding:10px 16px; font-size:14px;" onclick="closeReviewModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="apiKeyModal" class="qr-modal-backdrop" onclick="if(event.target===this) closeApiKeyModal()">
+  <div class="qr-modal-box" style="text-align:right;">
+    <h3 style="margin:0 0 6px; text-align:center;">🔑 إعداد مفتاح الربط (API)</h3>
+    <p style="margin:0 0 12px; font-size:12px; color:var(--muted); line-height:1.6;">
+      أدخل رابط Cloudflare Worker الخاص باللعبة (يبدأ بـ <code>https://</code>). تأكد من تفعيل CORS في Worker للسماح بطلبات المتصفح.
+    </p>
+    <label for="workerUrlInput">رابط Worker</label>
+    <input id="workerUrlInput" type="url" placeholder="https://khaminhaa-api.username.workers.dev" style="margin-bottom:14px; direction:ltr; text-align:left;">
+    <div class="actions" style="gap:8px;">
+      <button class="primary" style="padding:10px 16px; font-size:13px; flex:1;" onclick="saveWorkerUrl()">حفظ الرابط</button>
+      <button class="secondary" style="padding:10px 16px; font-size:13px;" onclick="closeApiKeyModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer" class="toast-container"></div>
+
+<script>
+  let soundEnabled = true;
+  let audioCtx = null;
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊 الصوت' : '🔇 صامت';
+  }
+  function playTone(type) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      if (type === 'reveal') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, now); osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
+        gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25);
+      } else if (type === 'revoke') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(261.63, now + 0.18);
+        gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now); osc.stop(now + 0.22);
+      } else if (type === 'next') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(659.25, now);
+        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12);
+      }
+    } catch (e) {}
+  }
+
+  (function initAnimatedBackground() {
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = 0, height = 0, particles = [];
+    const symbols = ['؟', '✦', '?', '•', '◈'];
+    function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+    const count = Math.min(34, Math.floor((width * height) / 30000));
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * width, y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.45, vy: -0.2 - Math.random() * 0.45,
+        size: 13 + Math.random() * 14, alpha: 0.08 + Math.random() * 0.16,
+        symbol: symbols[Math.floor(Math.random() * symbols.length)],
+        hue: Math.random() > 0.5 ? '167, 139, 250' : '244, 114, 182'
+      });
+    }
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y < -30) { p.y = height + 30; p.x = Math.random() * width; }
+        if (p.x < -30) p.x = width + 30;
+        if (p.x > width + 30) p.x = -30;
+        ctx.font = `700 ${p.size}px Tahoma, Arial, sans-serif`;
+        ctx.fillStyle = `rgba(${p.hue}, ${p.alpha})`;
+        ctx.fillText(p.symbol, p.x, p.y);
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+  })();
+
+  function formatPointsLabel(pts) {
+    if (pts === 1) return 'نقطة واحدة';
+    if (pts === 2) return 'نقطتان';
+    return `${pts} نقاط`;
+  }
+
+  const WORKER_URL_STORAGE = "khamenha_worker_url";
+
+  let teams = [];
+  let activeTeamIndex = 0;
+  let scores = [];
+  let answerOwners = Array(10).fill(null);
+  let currentQuestionObj = null;
+  let questionNumberInSession = 0;
+  let displayStarted = false;
+  let latestJudgeSnap = null;
+
+  function notify(msg) {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = msg;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 250); }, 2400);
+  }
+  function show(id) {
+    const target = document.getElementById(id);
+    if (!target || target.classList.contains('active')) return;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderSetupTeams() {
+    document.getElementById('teams').innerHTML = teams.map((t, i) =>
+      `<span class="team-chip"><span>${t}</span><button class="team-remove" onclick="removeTeam(${i})">✕</button></span>`
+    ).join('');
+  }
+  function addTeamByName(name) {
+    const n = (name || '').trim();
+    if (!n) return false;
+    teams.push(n);
+    scores.push(0);
+    renderSetupTeams();
+    renderHostDisplay();
+    syncToJudge();
+    return true;
+  }
+  function addTeam() {
+    const input = document.getElementById('teamName');
+    if (addTeamByName(input.value)) {
+      input.value = '';
+      notify('تمت إضافة الفريق ✓');
+    }
+  }
+  function removeTeam(idx) {
+    if (idx < 0 || idx >= teams.length) return;
+    teams.splice(idx, 1);
+    scores.splice(idx, 1);
+    if (activeTeamIndex >= teams.length) activeTeamIndex = Math.max(0, teams.length - 1);
+    renderSetupTeams();
+    renderHostDisplay();
+    syncToJudge();
+  }
+
+  function startOrShowDisplayOnHost() {
+    if (scores.length !== teams.length) scores = teams.map(() => 0);
+    displayStarted = true;
+    answerOwners = Array(10).fill(null);
+    closeQrModal();
+    playTone('next');
+    renderHostDisplay();
+    show('tenGame');
+    syncToJudge();
+  }
+
+  function startTen() {
+    if (!teams.length) return notify('أضف فريقاً واحداً على الأقل');
+    currentQuestionObj = null;
+    questionNumberInSession = 0;
+    startOrShowDisplayOnHost();
+  }
+
+  function quickStart() {
+    teams = ['الفريق الأول', 'الفريق الثاني', 'الفريق الثالث'];
+    scores = teams.map(() => 0);
+    activeTeamIndex = 0;
+    currentQuestionObj = null;
+    questionNumberInSession = 0;
+    startOrShowDisplayOnHost();
+  }
+
+  function selectActiveTeam(idx) {
+    if (idx < 0 || idx >= teams.length) return;
+    activeTeamIndex = idx;
+    renderHostDisplay();
+    syncToJudge();
+  }
+
+  function adjustScore(teamIdx, delta) {
+    if (teamIdx < 0 || teamIdx >= teams.length) return;
+    scores[teamIdx] = Math.max(0, (scores[teamIdx] || 0) + delta);
+    renderHostDisplay();
+    syncToJudge();
+  }
+
+  function toggleAnswer(ansIdx) {
+    const q = currentQuestionObj;
+    if (!q) return;
+    const pts = (q.a && q.a[ansIdx]) ? q.a[ansIdx][1] : (10 - ansIdx);
+    const owner = answerOwners[ansIdx];
+    if (owner === null) {
+      if (teams.length) {
+        answerOwners[ansIdx] = activeTeamIndex;
+        scores[activeTeamIndex] = (scores[activeTeamIndex] || 0) + pts;
+        notify(`+${formatPointsLabel(pts)} لـ "${teams[activeTeamIndex]}"`);
+      } else {
+        answerOwners[ansIdx] = 0;
+      }
+      playTone('reveal');
+    } else {
+      if (teams[owner] !== undefined) {
+        scores[owner] = Math.max(0, (scores[owner] || 0) - pts);
+        notify(`تم خصم ${formatPointsLabel(pts)} من "${teams[owner]}"`);
+      }
+      answerOwners[ansIdx] = null;
+      playTone('revoke');
+    }
+    renderHostDisplay();
+    syncToJudge();
+  }
+
+  function renderHostDisplay() {
+    document.getElementById('teamsCountBadge').textContent = `${teams.length} ${teams.length > 2 ? 'فرق' : 'فريق'}`;
+    document.getElementById('currentTurnLabel').textContent = teams[activeTeamIndex] || '—';
+    document.getElementById('sidebarTeams').innerHTML = teams.map((t, idx) => `
+      <div class="team-side-card ${idx === activeTeamIndex ? 'active' : ''}">
+        <div class="team-card-info">
+          <span class="team-card-name">${t}</span>
+          <span class="team-status">${idx === activeTeamIndex ? '✦ الفريق النشط الآن' : '—'}</span>
+        </div>
+        <div class="team-card-score"><strong>${scores[idx] ?? 0}</strong><span>نقطة</span></div>
+      </div>
+    `).join('');
+
+    const q = currentQuestionObj;
+    if (!q) {
+      document.getElementById('qCount').textContent = 'بانتظار السؤال';
+      document.getElementById('revealedCountBadge').textContent = '0 / 10 مكشوفة';
+      document.getElementById('question').textContent = 'بانتظار كتابة السؤال من هاتف الحكم...';
+      document.getElementById('answers').innerHTML = '';
+      return;
+    }
+
+    const revealedCount = answerOwners.filter(o => o !== null).length;
+    document.getElementById('qCount').textContent = `السؤال ${questionNumberInSession}`;
+    document.getElementById('revealedCountBadge').textContent = `${revealedCount} / 10 مكشوفة`;
+    document.getElementById('question').textContent = q.q;
+
+    document.getElementById('answers').innerHTML = q.a.slice(0, 10).map((ans, i) => {
+      const ownerIdx = answerOwners[i];
+      const isRev = ownerIdx !== null;
+      const pts = ans[1] || (10 - i);
+      return `
+        <div class="answer-card display-only ${isRev ? 'revealed' : ''}">
+          <div class="answer-main">
+            <span class="ans-title">${isRev ? `${i + 1}. ${ans[0]}` : `${i + 1}.`}</span>
+            ${isRev && teams[ownerIdx] ? `<span class="ans-owner">✓ ${teams[ownerIdx]}</span>` : ''}
+          </div>
+          <span class="ans-points">${formatPointsLabel(pts)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openReviewModal() {
+    const q = latestJudgeSnap && latestJudgeSnap.currentQuestionObj;
+    if (!q || !q.a) return notify('لا توجد إجابات حالياً لمراجعتها');
+    const box = document.getElementById('reviewInputsList');
+    box.innerHTML = Array.from({ length: 10 }, (_, i) => {
+      const ansText = (q.a[i] && q.a[i][0]) ? q.a[i][0] : '';
+      return `
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="pill" style="min-width:38px; text-align:center;">${i + 1}</span>
+          <input id="revAns_${i}" value="${String(ansText).replace(/"/g, '&quot;')}" style="padding:9px 12px; font-size:14px;">
+        </div>
+      `;
+    }).join('');
+    document.getElementById('reviewModal').classList.add('open');
+  }
+  function closeReviewModal() {
+    document.getElementById('reviewModal').classList.remove('open');
+  }
+  function saveReviewedAnswers() {
+    const q = latestJudgeSnap && latestJudgeSnap.currentQuestionObj;
+    if (!q) return;
+    const updated = [];
+    for (let i = 0; i < 10; i++) {
+      const el = document.getElementById(`revAns_${i}`);
+      const fallback = (q.a && q.a[i] && q.a[i][0]) ? q.a[i][0] : `إجابة ${i + 1}`;
+      const val = (el ? el.value : '').trim() || fallback;
+      updated.push([val, 10 - i]);
+    }
+    sendCmd('UPDATE_CURRENT_ANSWERS', { a: updated });
+    closeReviewModal();
+    notify('تم حفظ الإجابات المرتبة وتحديث العرض ✓');
+  }
+
+  function normalizeWorkerUrl(raw) {
+    const trimmed = (raw || '').trim().replace(/\/+$/, '');
+    if (!trimmed) return '';
+    if (!/^https?:\/\//i.test(trimmed)) return 'https://' + trimmed;
+    return trimmed;
+  }
+
+  function openApiKeyModal() {
+    document.getElementById('workerUrlInput').value = localStorage.getItem(WORKER_URL_STORAGE) || '';
+    document.getElementById('apiKeyModal').classList.add('open');
+  }
+  function closeApiKeyModal() {
+    document.getElementById('apiKeyModal').classList.remove('open');
+  }
+  function saveWorkerUrl() {
+    const raw = document.getElementById('workerUrlInput').value.trim();
+    if (!raw) {
+      localStorage.removeItem(WORKER_URL_STORAGE);
+      notify('تم مسح رابط الخادم');
+      closeApiKeyModal();
+      return;
+    }
+    const val = normalizeWorkerUrl(raw);
+    try {
+      const parsed = new URL(val);
+      if (parsed.protocol !== 'https:') {
+        return notify('يجب أن يستخدم الرابط بروتوكول https://');
+      }
+      localStorage.setItem(WORKER_URL_STORAGE, parsed.origin + parsed.pathname.replace(/\/+$/, ''));
+      notify('تم حفظ رابط الخادم ✓');
+      closeApiKeyModal();
+    } catch (e) {
+      notify('صيغة الرابط غير صحيحة');
+    }
+  }
+
+  const urlParams = new URLSearchParams(location.search);
+  const isJudgeMode = urlParams.get('role') === 'judge';
+  const roomId = urlParams.get('room') || sessionStorage.getItem('khamenha_room_v12') || (() => {
+    const id = 'khm-' + Math.random().toString(36).slice(2, 8);
+    sessionStorage.setItem('khamenha_room_v12', id);
+    return id;
+  })();
+
+  let peer = null;
+  let judgeConns = [];
+  let hostConn = null;
+
+  function getJudgeUrl() {
+    const u = new URL(location.href);
+    u.searchParams.set('role', 'judge');
+    u.searchParams.set('room', roomId);
+    return u.toString();
+  }
+  function copyJudgeUrl() {
+    navigator.clipboard?.writeText(getJudgeUrl()).then(() => notify('تم نسخ رابط الحكم 📋'));
+  }
+  function openQrModal() {
+    initHostPeer();
+    const box = document.getElementById('qrCodeBox');
+    const url = getJudgeUrl();
+    document.getElementById('qrUrlText').textContent = url;
+    box.innerHTML = '';
+    if (typeof QRCode !== 'undefined') {
+      new QRCode(box, { text: url, width: 220, height: 220, colorDark: '#080b14', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    }
+    document.getElementById('qrModal').classList.add('open');
+  }
+  function closeQrModal() { document.getElementById('qrModal').classList.remove('open'); }
+
+  function updateHostConnUI(connected) {
+    const modalBadge = document.getElementById('qrSyncStatus');
+    const gameBadge = document.getElementById('hostConnectionBadge');
+    const txt = connected ? '✓ هاتف الحكم متصل الآن' : 'بانتظار اتصال الحكم...';
+    if (modalBadge) { modalBadge.textContent = txt; modalBadge.className = connected ? 'pill pill-green' : 'pill'; }
+    if (gameBadge) { gameBadge.textContent = txt; gameBadge.className = connected ? 'pill pill-green' : 'pill'; }
+  }
+
+  function getSnapshot() {
+    return {
+      teams, activeTeamIndex, scores, answerOwners,
+      displayStarted, currentQuestionObj, questionNumberInSession
+    };
+  }
+  function syncToJudge() {
+    if (isJudgeMode) return;
+    const snap = getSnapshot();
+    judgeConns.forEach(c => { if (c && c.open) c.send({ type: 'SYNC', payload: snap }); });
+  }
+
+  function initHostPeer() {
+    if (isJudgeMode || peer || typeof Peer === 'undefined') return;
+    peer = new Peer(roomId);
+    peer.on('connection', conn => {
+      judgeConns.push(conn);
+      conn.on('open', () => {
+        updateHostConnUI(true);
+        notify('تم ربط هاتف الحكم باللابتوب بنجاح ✓');
+        conn.send({ type: 'SYNC', payload: getSnapshot() });
+      });
+      conn.on('data', msg => {
+        if (!msg || !msg.cmd) return;
+        if (msg.cmd === 'ADD_TEAM') {
+          if (addTeamByName(msg.name)) notify(`أضاف الحكم فريق "${msg.name}"`);
+        }
+        else if (msg.cmd === 'REMOVE_TEAM') removeTeam(msg.index);
+        else if (msg.cmd === 'START_OR_SHOW_DISPLAY') startOrShowDisplayOnHost();
+        else if (msg.cmd === 'SET_CUSTOM_LIVE_QUESTION') {
+          currentQuestionObj = { q: msg.q, a: Array.isArray(msg.a) ? msg.a.slice(0, 10) : [] };
+          questionNumberInSession++;
+          answerOwners = Array(10).fill(null);
+          displayStarted = true;
+          playTone('next');
+          renderHostDisplay();
+          show('tenGame');
+          syncToJudge();
+        }
+        else if (msg.cmd === 'UPDATE_CURRENT_ANSWERS') {
+          if (currentQuestionObj && Array.isArray(msg.a)) {
+            currentQuestionObj.a = msg.a.slice(0, 10);
+            renderHostDisplay();
+            syncToJudge();
+          }
+        }
+        else if (msg.cmd === 'SELECT_TEAM') selectActiveTeam(msg.index);
+        else if (msg.cmd === 'ADJUST_SCORE') adjustScore(msg.index, msg.delta);
+        else if (msg.cmd === 'TOGGLE_ANSWER') toggleAnswer(msg.index);
+        else if (msg.cmd === 'REQUEST_SYNC') syncToJudge();
+      });
+      conn.on('close', () => {
+        judgeConns = judgeConns.filter(c => c !== conn);
+        updateHostConnUI(judgeConns.length > 0);
+      });
+    });
+  }
+
+  function sendCmd(cmd, extra = {}) {
+    if (!isJudgeMode) return;
+    if (hostConn && hostConn.open) hostConn.send({ cmd, ...extra });
+    else notify('غير متصل باللابتوب بعد!');
+  }
+
+  function judgeAddTeam() {
+    const input = document.getElementById('judgeNewTeamInput');
+    const name = input.value.trim();
+    if (!name) return notify('اكتب اسم الفريق أولاً');
+    sendCmd('ADD_TEAM', { name });
+    input.value = '';
+  }
+
+  function normalizeAnswersList(rawList, query) {
+    const seen = new Set();
+    const cleaned = [];
+    for (const item of (rawList || [])) {
+      const text = (typeof item === 'string'
+        ? item
+        : (item && (item.answer || item.title || item.name || item.text || item.item)) || ''
+      )
+        .toString()
+        .replace(/^[\s\-*•●▪▸\u2022]+/, '')
+        .replace(/^(?:الإجابة\s*)?(?:\d+|[١-٩][٠-٩]*)[.)\-:\s]+/, '')
+        .trim();
+
+      if (!text || text === query || text.length > 120) continue;
+      if (/^[\[\]{}"]+$/.test(text)) continue;
+      const key = text.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      cleaned.push(text);
+      if (cleaned.length === 10) break;
+    }
+    return cleaned;
+  }
+
+  function extractAnswersFromText(rawText, query) {
+    if (!rawText) return [];
+    const cleanedBlock = String(rawText).replace(/```json|```/gi, '').trim();
+
+    const arrMatch = cleanedBlock.match(/\[[\s\S]*\]/);
+    if (arrMatch) {
+      try {
+        const parsed = JSON.parse(arrMatch[0]);
+        if (Array.isArray(parsed)) {
+          const items = normalizeAnswersList(parsed, query);
+          if (items.length >= 1) return items;
+        }
+      } catch (e) {}
+    }
+
+    const lines = cleanedBlock
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(line => line && !line.startsWith('{') && !line.startsWith('}') && !line.startsWith('[') && !line.startsWith(']'));
+
+    return normalizeAnswersList(lines, query);
+  }
+
+  function describeFetchFailure(err, workerUrl) {
+    const msg = (err && err.message) ? String(err.message) : '';
+    if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+      return `تعذر الوصول إلى الخادم (${workerUrl}). تأكد من صحة رابط Worker، واتصال الإنترنت، وتفعيل رؤوس CORS (Access-Control-Allow-Origin) داخل Worker.`;
+    }
+    return msg || 'حدث خطأ أثناء جلب الإجابات.';
+  }
+
+  async function searchQuestionOnline() {
+    const input = document.getElementById('judgeSearchInput');
+    const status = document.getElementById('judgeSearchStatus');
+    const query = (input.value || '').trim();
+    if (!query) return notify('اكتب السؤال أولاً للبحث عنه');
+
+    const workerUrl = normalizeWorkerUrl(localStorage.getItem(WORKER_URL_STORAGE) || '');
+    if (!workerUrl) {
+      status.textContent = '⚠️ أضف رابط Cloudflare Worker أولاً من زر «🔑 مفتاح الربط».';
+      openApiKeyModal();
+      return;
+    }
+
+    status.textContent = '⏳ نبحث ونرتب 10 إجابات مطابقة للسؤال من 1 إلى 10...';
+    const searchButton = document.querySelector('.judge-search-btn');
+    if (searchButton) searchButton.disabled = true;
+
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+
+      let response;
+      try {
+        response = await fetch(`${workerUrl}/answers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            question: query,
+            count: 10,
+            strictOrder: true,
+            instruction: 'أرجع 10 إجابات مرتبة بدقة من 1 إلى 10 حسب معيار السؤال تماماً دون حشو.'
+          })
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
+      const rawBody = await response.text();
+      let data = {};
+      try {
+        data = rawBody ? JSON.parse(rawBody) : {};
+      } catch (e) {
+        data = { rawText: rawBody };
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || data.message || `تعذر الاتصال بالخادم (رمز الحالة ${response.status}).`);
+      }
+
+      let extracted = [];
+      if (Array.isArray(data.answers)) {
+        extracted = normalizeAnswersList(data.answers, query);
+      } else if (typeof data.answers === 'string') {
+        extracted = extractAnswersFromText(data.answers, query);
+      }
+      if (extracted.length < 10) {
+        const extraFromText = extractAnswersFromText(data.rawText || data.text || data.result || rawBody, query);
+        extracted = normalizeAnswersList([...extracted, ...extraFromText], query);
+      }
+
+      if (extracted.length < 10) {
+        throw new Error(`وصلت ${extracted.length} إجابات فقط من أصل 10. أعد المحاولة أو وضّح صياغة السؤال.`);
+      }
+
+      const orderedTen = extracted.slice(0, 10);
+      status.textContent = `✓ تم ترتيب 10 إجابات مطابقة للسؤال بدقة${data.sources?.length ? ` • ${data.sources.length} مصادر` : ''}.`;
+
+      sendCmd('SET_CUSTOM_LIVE_QUESTION', {
+        q: query,
+        a: orderedTen.map((item, idx) => [item, 10 - idx])
+      });
+
+      if (Array.isArray(data.sources) && data.sources.length) {
+        console.info('مصادر الإجابات:', data.sources);
+      }
+    } catch (err) {
+      const friendly = err && err.name === 'AbortError'
+        ? 'انتهت مهلة الانتظار أثناء جلب الإجابات. حاول مرة أخرى.'
+        : describeFetchFailure(err, workerUrl);
+      status.textContent = `⚠️ ${friendly}`;
+    } finally {
+      if (searchButton) searchButton.disabled = false;
+    }
+  }
+
+  function renderJudgeUI(snap) {
+    if (!snap) return;
+    latestJudgeSnap = snap;
+
+    const tList = snap.teams || [];
+    const sList = snap.scores || [];
+    const activeIdx = snap.activeTeamIndex ?? 0;
+
+    if (snap.displayStarted) {
+      show('judgePlayScreen');
+
+      document.getElementById('judgePlayTeams').innerHTML = tList.length
+        ? tList.map((name, idx) => `
+            <button class="play-team-choice ${idx === activeIdx ? 'active' : ''}" onclick="sendCmd('SELECT_TEAM', { index: ${idx} })">
+              <span>${name}</span>
+              <span class="play-team-pts">${sList[idx] ?? 0} نقطة</span>
+            </button>
+          `).join('')
+        : '<span style="color:var(--muted); font-size:13px;">لا توجد فرق مسجلة</span>';
+
+      const q = snap.currentQuestionObj;
+      const searchInput = document.getElementById('judgeSearchInput');
+      if (!q) {
+        document.getElementById('judgePlayMeta').textContent = 'سؤال جديد';
+        document.getElementById('judgePlayAnswersList').innerHTML = '';
+        return;
+      }
+
+      document.getElementById('judgePlayMeta').textContent = `السؤال ${snap.questionNumberInSession}`;
+      if (searchInput && document.activeElement !== searchInput && searchInput.value !== q.q) {
+        searchInput.value = q.q;
+      }
+
+      const owners = snap.answerOwners || Array(10).fill(null);
+      document.getElementById('judgePlayAnswersList').innerHTML = q.a.slice(0, 10).map((ans, i) => {
+        const ownerIdx = owners[i];
+        const isRev = ownerIdx !== null;
+        const pts = ans[1] || (10 - i);
+        return `
+          <button class="judge-answer-btn ${isRev ? 'revealed' : ''}" onclick="sendCmd('TOGGLE_ANSWER', { index: ${i} })">
+            <div>
+              <div style="font-size:16px; font-weight:800;">${i + 1}. ${ans[0]}</div>
+              <div style="font-size:12px; color:${isRev ? '#6ee7b7' : 'var(--gold)'}; margin-top:3px;">
+                ${formatPointsLabel(pts)} ${isRev && tList[ownerIdx] ? `• ✓ ${tList[ownerIdx]}` : ''}
+              </div>
+            </div>
+            <span class="judge-status-tag ${isRev ? 'tag-shown' : 'tag-hidden'}">
+              ${isRev ? 'إخفاء' : 'إظهار'}
+            </span>
+          </button>
+        `;
+      }).join('');
+      return;
+    }
+
+    show('judgeScreen');
+
+    document.getElementById('judgeTeamsGrid').innerHTML = tList.length ? tList.map((name, idx) => `
+      <div class="judge-team-btn ${idx === activeIdx ? 'active' : ''}" onclick="sendCmd('SELECT_TEAM', { index: ${idx} })">
+        <button class="judge-del-team" title="حذف الفريق" onclick="event.stopPropagation(); sendCmd('REMOVE_TEAM', { index: ${idx} })">✕</button>
+        <strong style="font-size:15px;">${name}</strong>
+        <span style="font-size:11px; color:${idx === activeIdx ? '#e9d5ff' : 'var(--muted)'};">${idx === activeIdx ? '✦ النشط الآن' : 'اضغط للتحديد'}</span>
+        <div class="judge-score-row" onclick="event.stopPropagation()">
+          <button class="adj-btn" onclick="sendCmd('ADJUST_SCORE', { index: ${idx}, delta: -1 })">−</button>
+          <strong style="font-size:20px; color:var(--gold); min-width:36px;">${sList[idx] ?? 0}</strong>
+          <button class="adj-btn" onclick="sendCmd('ADJUST_SCORE', { index: ${idx}, delta: 1 })">+</button>
+        </div>
+      </div>
+    `).join('') : '<span style="color:var(--muted); font-size:13px;">أضف فريقاً من المربع أعلاه ثم اضغط "بدء العرض والبحث عن الأسئلة".</span>';
+  }
+
+  function initJudgePeer() {
+    document.getElementById('hostHeaderActions').style.display = 'none';
+    document.getElementById('brandTagline').textContent = 'وضع الحكم — تحكم كامل عن بُعد';
+    show('judgeScreen');
+
+    if (typeof Peer === 'undefined') return;
+    peer = new Peer();
+    peer.on('open', () => {
+      hostConn = peer.connect(roomId);
+      hostConn.on('open', () => {
+        const b = document.getElementById('judgeConnBadge');
+        b.textContent = '✓ متصل باللابتوب'; b.className = 'pill pill-green';
+        hostConn.send({ cmd: 'REQUEST_SYNC' });
+      });
+      hostConn.on('data', msg => {
+        if (msg && msg.type === 'SYNC') renderJudgeUI(msg.payload);
+      });
+      hostConn.on('close', () => {
+        const b = document.getElementById('judgeConnBadge');
+        b.textContent = 'انقطع الاتصال'; b.className = 'pill';
+      });
+    });
+  }
+
+  if (isJudgeMode) initJudgePeer();
+  else initHostPeer();
+</script>
+</body>
+</html>
